@@ -1,3 +1,30 @@
+export function formatPrix(montant: number): string {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'decimal',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(montant) + ' FCFA'
+}
+
+export function generateReference(prefixe: string): string {
+  const now = new Date()
+  const date = now.toISOString().slice(0, 10).replace(/-/g, '')
+  const rand = Math.floor(Math.random() * 1000).toString().padStart(3, '0')
+  return `${prefixe}-${date}-${rand}`
+}
+
+export function debutAujourdhui(): Date {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+export function finAujourdhui(): Date {
+  const d = new Date()
+  d.setHours(23, 59, 59, 999)
+  return d
+}
+
 export function formatCFA(montant: number): string {
   return new Intl.NumberFormat('fr-FR', {
     style: 'decimal',
