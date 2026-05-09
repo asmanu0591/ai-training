@@ -1,0 +1,209 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Utilisateur {
+  id         Int      @id @default(autoincrement())
+  nom        String
+  email      String   @unique
+  telephone  String?
+  motDePasse String
+  role       String   @default("VENDEUR")
+  actif      Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  ventes             Vente[]
+  approvisionnements Approvisionnement[]
+  depenses           Depense[]
+  inventaires        Inventaire[]
+  journalActions     JournalAction[]
+}
+
+model JournalAction {
+  id            Int         @id @default(autoincrement())
+  utilisateurId Int
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id])
+  action        String
+  description   String?
+  createdAt     DateTime    @default(now())
+}
+
+model Categorie {
+  id        Int      @id @default(autoincrement())
+  nom       String   @unique
+  icone     String?
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  produits Produit[]
+}
+
+model Produit {
+  id            Int          @id @default(autoincrement())
+  nom           String
+  reference     String?      @unique
+  categorieId   Int
+  categorie     Categorie    @relation(fields: [categorieId], references: [id])
+  fournisseurId Int?
+  fournisseur   Fournisseur? @relation(fields: [fournisseurId], references: [id])
+  unite         String       @default("PIECE")
+  prixAchat     Float
+  prixVente     Float
+  stockActuel   Float        @default(0)
+  seuilAlerte   Float        @default(5)
+  stockMaximal  Float?
+  description   String?
+  actif         Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  lignesVente      LigneVente[]
+  lignesAppro      LigneApprovisionnement[]
+  mouvementsStock  MouvementStock[]
+  lignesInventaire LigneInventaire[]
+}
+
+model Fournisseur {
+  id        Int      @id @default(autoincrement())
+  nom       String
+  telephone String?
+  email     String?
+  adresse   String?
+  contact   String?
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  produits           Produit[]
+  approvisionnements Approvisionnement[]
+}
+
+model Vente {
+  id              Int         @id @default(autoincrement())
+  reference       String      @unique
+  vendeurId       Int
+  vendeur         Utilisateur @relation(fields: [vendeurId], references: [id])
+  modePaiement    String      @default("ESPECES")
+  statut          String      @default("VALIDEE")
+  montantTotal    Float
+  montantRecu     Float?
+  monnaie         Float?
+  nomClient       String?
+  telephoneClient String?
+  notes           String?
+  createdAt       DateTime    @default(now())
+
+  lignes          LigneVente[]
+  mouvementsStock MouvementStock[]
+}
+
+model LigneVente {
+  id           Int     @id @default(autoincrement())
+  venteId      Int
+  vente        Vente   @relation(fields: [venteId], references: [id])
+  produitId    Int
+  produit      Produit @relation(fields: [produitId], references: [id])
+  quantite     Float
+  prixUnitaire Float
+  prixAchat    Float
+  sousTotal    Float
+}
+
+model Approvisionnement {
+  id            Int         @id @default(autoincrement())
+  reference     String      @unique
+  fournisseurId Int
+  fournisseur   Fournisseur @relation(fields: [fournisseurId], references: [id])
+  gerantId      Int
+  gerant        Utilisateur @relation(fields: [gerantId], references: [id])
+  montantTotal  Float
+  notes         String?
+  dateAppro     DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+
+  lignes          LigneApprovisionnement[]
+  mouvementsStock MouvementStock[]
+}
+
+model LigneApprovisionnement {
+  id           Int               @id @default(autoincrement())
+  approId      Int
+  appro        Approvisionnement @relation(fields: [approId], references: [id])
+  produitId    Int
+  produit      Produit           @relation(fields: [produitId], references: [id])
+  quantite     Float
+  prixUnitaire Float
+  sousTotal    Float
+}
+
+model MouvementStock {
+  id           Int               @id @default(autoincrement())
+  produitId    Int
+  produit      Produit           @relation(fields: [produitId], references: [id])
+  type         String
+  quantite     Float
+  stockAvant   Float
+  stockApres   Float
+  reference    String?
+  venteId      Int?
+  vente        Vente?            @relation(fields: [venteId], references: [id])
+  approId      Int?
+  appro        Approvisionnement? @relation(fields: [approId], references: [id])
+  inventaireId Int?
+  inventaire   Inventaire?       @relation(fields: [inventaireId], references: [id])
+  motif        String?
+  createdAt    DateTime          @default(now())
+}
+
+model Depense {
+  id          Int         @id @default(autoincrement())
+  type        String
+  montant     Float
+  description String?
+  gerantId    Int
+  gerant      Utilisateur @relation(fields: [gerantId], references: [id])
+  dateDepense DateTime    @default(now())
+  createdAt   DateTime    @default(now())
+}
+
+model Inventaire {
+  id        Int         @id @default(autoincrement())
+  reference String      @unique
+  gerantId  Int
+  gerant    Utilisateur @relation(fields: [gerantId], references: [id])
+  statut    String      @default("EN_COURS")
+  notes     String?
+  dateDebut DateTime    @default(now())
+  dateFin   DateTime?
+  createdAt DateTime    @default(now())
+
+  lignes          LigneInventaire[]
+  mouvementsStock MouvementStock[]
+}
+
+model LigneInventaire {
+  id             Int        @id @default(autoincrement())
+  inventaireId   Int
+  inventaire     Inventaire @relation(fields: [inventaireId], references: [id])
+  produitId      Int
+  produit        Produit    @relation(fields: [produitId], references: [id])
+  stockTheorique Float
+  stockReel      Float      @default(0)
+  ecart          Float      @default(0)
+  motifEcart     String?
+}
+
+model Boutique {
+  id        Int     @id @default(autoincrement())
+  nom       String  @default("Ma Boutique")
+  adresse   String?
+  telephone String?
+  devise    String  @default("FCFA")
+  logo      String?
+}
